@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>フルーツショップ デモ</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #e8604c;
+      --primary-dark: #c94f3d;
+      --surface: #fff;
+      --bg: #fdf6f0;
+      --text: #333;
+      --muted: #888;
+      --border: #e0d5cc;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    header .cart-badge {
+      margin-left: auto;
+      background: #fff;
+      color: var(--primary);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ── Screens ── */
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 480px;
+      padding: 24px 16px 40px;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .screen.active { display: flex; }
+
+    /* ── Welcome ── */
+    #screen-welcome {
+      align-items: center;
+      text-align: center;
+      padding-top: 60px;
+      gap: 28px;
+    }
+    .welcome-emoji { font-size: 5rem; }
+    .welcome-title { font-size: 1.8rem; font-weight: 800; }
+    .welcome-sub { color: var(--muted); line-height: 1.7; }
+
+    /* ── Button ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 28px;
+      border-radius: 100px;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline {
+      background: transparent;
+      border: 2px solid var(--primary);
+      color: var(--primary);
+      width: 100%;
+    }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── Section heading ── */
+    .section-title { font-size: 1.2rem; font-weight: 800; }
+
+    /* ── Product grid ── */
+    .product-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    .product-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      position: relative;
+    }
+    .product-card:hover:not(.sold-out) { border-color: var(--primary); box-shadow: 0 4px 16px rgba(232,96,76,0.15); }
+    .product-card.sold-out { opacity: 0.5; cursor: not-allowed; }
+
+    .product-emoji { font-size: 2.6rem; }
+    .product-name { font-weight: 700; }
+    .product-price { color: var(--primary); font-weight: 800; font-size: 1.1rem; }
+    .product-stock { font-size: 0.75rem; color: var(--muted); }
+    .sold-out-label {
+      position: absolute;
+      top: 8px; right: 8px;
+      background: #aaa;
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+
+    /* ── Quantity selector ── */
+    .qty-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    .qty-product-emoji { font-size: 4rem; }
+    .qty-product-name { font-size: 1.4rem; font-weight: 800; }
+    .qty-product-price { color: var(--primary); font-size: 1.1rem; font-weight: 700; }
+    .qty-controls { display: flex; align-items: center; gap: 20px; }
+    .qty-btn {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 2px solid var(--primary);
+      background: #fff;
+      color: var(--primary);
+      font-size: 1.4rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .qty-btn:hover { background: var(--primary); color: #fff; }
+    .qty-value { font-size: 2rem; font-weight: 800; min-width: 40px; text-align: center; }
+    .qty-total { font-size: 1rem; color: var(--muted); }
+
+    /* ── Cart ── */
+    .cart-item {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .cart-emoji { font-size: 2rem; }
+    .cart-info { flex: 1; }
+    .cart-name { font-weight: 700; }
+    .cart-price { font-weight: 800; color: var(--primary); }
+    .cart-controls { display: flex; align-items: center; gap: 8px; }
+    .cart-qty-btn {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 2px solid var(--primary);
+      background: #fff; color: var(--primary);
+      font-size: 1.1rem; font-weight: 700;
+      cursor: pointer; transition: background 0.1s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .cart-qty-btn:hover { background: var(--primary); color: #fff; }
+    .cart-qty-val { font-size: 1rem; font-weight: 700; min-width: 20px; text-align: center; }
+
+    .cart-total {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+
+    /* ── Payment form ── */
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+    .form-group input {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-group input:focus { border-color: var(--primary); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .dummy-note {
+      background: #fff8f7;
+      border: 1px solid #f5cfc9;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.8rem;
+      color: #c94f3d;
+      line-height: 1.6;
+    }
+
+    /* ── Complete ── */
+    #screen-complete {
+      align-items: center;
+      text-align: center;
+      padding-top: 60px;
+      gap: 20px;
+    }
+    .complete-circle {
+      width: 100px; height: 100px;
+      background: #e8f5e9;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+    }
+    .complete-title { font-size: 1.6rem; font-weight: 800; }
+    .complete-order {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px;
+      width: 100%;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #333;
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 100px;
+      font-size: 0.9rem;
+      z-index: 999;
+      transition: transform 0.3s;
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── Loading overlay ── */
+    #loading {
+      position: fixed; inset: 0;
+      background: rgba(255,255,255,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary);
+      gap: 12px;
+    }
+    #loading.show { display: flex; }
+    .spinner {
+      width: 28px; height: 28px;
+      border: 3px solid #f0d0cc;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header>
+  🍓 フルーツショップ
+  <span class="cart-badge" id="cart-badge" onclick="goToCart()" style="display:none">
+    🛒 <span id="cart-count">0</span>点
+  </span>
+</header>
+
+<!-- Welcome -->
+<div class="screen active" id="screen-welcome">
+  <div class="welcome-emoji">🛍️</div>
+  <div>
+    <div class="welcome-title">フルーツショップへ<br>ようこそ！</div>
+  </div>
+  <p class="welcome-sub">新鮮なフルーツを<br>お届けします。</p>
+  <button class="btn btn-primary" onclick="startShopping()">ショッピングを始める →</button>
+</div>
+
+<!-- Product list -->
+<div class="screen" id="screen-products">
+  <div class="section-title">商品一覧</div>
+  <div class="product-grid" id="product-grid"></div>
+</div>
+
+<!-- Quantity select -->
+<div class="screen" id="screen-quantity">
+  <div class="section-title">個数を選んでください</div>
+  <div class="qty-card">
+    <div class="qty-product-emoji" id="qty-emoji"></div>
+    <div class="qty-product-name" id="qty-name"></div>
+    <div class="qty-product-price" id="qty-price"></div>
+    <div class="qty-controls">
+      <button class="qty-btn" onclick="changeQty(-1)">−</button>
+      <div class="qty-value" id="qty-value">1</div>
+      <button class="qty-btn" onclick="changeQty(1)">＋</button>
+    </div>
+    <div class="qty-total" id="qty-total"></div>
+    <div style="display:flex;gap:10px;width:100%">
+      <button class="btn btn-outline" onclick="showScreen('products')" style="flex:1">戻る</button>
+      <button class="btn btn-primary" onclick="addToCart()" style="flex:2">カートに入れる</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cart -->
+<div class="screen" id="screen-cart">
+  <div class="section-title">カート確認</div>
+  <div id="cart-items"></div>
+  <div class="cart-total">
+    <span>合計</span>
+    <span id="cart-total-price"></span>
+  </div>
+  <button class="btn btn-outline" onclick="showScreen('products')">買い物を続ける</button>
+  <button class="btn btn-primary" onclick="goToCheckout()">レジに進む →</button>
+</div>
+
+<!-- Payment -->
+<div class="screen" id="screen-payment">
+  <div class="section-title">お支払い情報</div>
+  <div class="dummy-note">⚠️ これはデモです。実際の課金は発生しません。任意の数字で決済できます。</div>
+  <div class="form-group">
+    <label>カード番号</label>
+    <input type="text" id="card-number" placeholder="0000 0000 0000 0000" maxlength="19"
+      oninput="formatCardNumber(this)" />
+  </div>
+  <div class="form-row">
+    <div class="form-group">
+      <label>有効期限</label>
+      <input type="text" id="card-expiry" placeholder="MM/YY" maxlength="5"
+        oninput="formatExpiry(this)" />
+    </div>
+    <div class="form-group">
+      <label>CVV</label>
+      <input type="text" id="card-cvv" placeholder="000" maxlength="3" />
+    </div>
+  </div>
+  <div class="form-group">
+    <label>カード名義人</label>
+    <input type="text" id="card-name" placeholder="TARO YAMADA" />
+  </div>
+  <div class="cart-total">
+    <span>お支払い金額</span>
+    <span id="payment-total"></span>
+  </div>
+  <button class="btn btn-outline" onclick="showScreen('cart')">戻る</button>
+  <button class="btn btn-primary" id="pay-btn" onclick="completePurchase()">決済する 🔒</button>
+</div>
+
+<!-- Complete -->
+<div class="screen" id="screen-complete">
+  <div class="complete-circle">✅</div>
+  <div class="complete-title">ご購入ありがとう<br>ございます！</div>
+  <p style="color:var(--muted)">ご注文を受け付けました。</p>
+  <div class="complete-order" id="complete-order"></div>
+  <button class="btn btn-primary" onclick="resetSession()">続けてショッピング</button>
+</div>
+
+<div id="toast"></div>
+<div id="loading"><div class="spinner"></div>処理中...</div>
+
+<script>
+// ── Config ────────────────────────────────────────────────
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzCb3PYtmafehHq5WfdBq4vM-bQsidJPcNZAePosW9MRqRjvPewm9tdS83wGdO6xq1mcA/exec';
+
+const PRODUCTS = [
+  { id: 'apple',      name: 'りんご',   emoji: '🍎', price: 120 },
+  { id: 'banana',     name: 'バナナ',   emoji: '🍌', price: 98  },
+  { id: 'orange',     name: 'オレンジ', emoji: '🍊', price: 110 },
+  { id: 'strawberry', name: 'イチゴ',   emoji: '🍓', price: 150 },
+];
+
+// ── State ─────────────────────────────────────────────────
+let userId = localStorage.getItem('ec_userId');
+if (!userId) {
+  const n = String(Math.floor(Math.random() * 999) + 1).padStart(3, '0');
+  userId = 'User_' + n;
+  localStorage.setItem('ec_userId', userId);
+}
+const sessionId = 'sess_' + Date.now();
+let inventory = {};
+let cart = [];       // { product, quantity }
+let selectedProduct = null;
+let selectedQty = 1;
+
+// ── Screen management ─────────────────────────────────────
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  updateCartBadge();
+}
+
+function updateCartBadge() {
+  const total = cart.reduce((s, i) => s + i.quantity, 0);
+  const badge = document.getElementById('cart-badge');
+  document.getElementById('cart-count').textContent = total;
+  badge.style.display = total > 0 ? 'flex' : 'none';
+}
+
+// ── API helpers ───────────────────────────────────────────
+async function apiGet(params) {
+  const url = GAS_URL + '?' + new URLSearchParams(params);
+  const res = await fetch(url);
+  return res.json();
+}
+
+async function apiPost(params, body) {
+  const url = GAS_URL + '?' + new URLSearchParams(params);
+  const res = await fetch(url, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  return res.json();
+}
+
+async function sendLog(action, detail = {}) {
+  try {
+    await apiPost({ action: 'log' }, { userId, sessionId, action, detail });
+  } catch (_) {}
+}
+
+// ── Welcome → Products ────────────────────────────────────
+async function startShopping() {
+  await sendLog('WELCOME_VIEW', {});
+  showLoading(true);
+  try {
+    const data = await apiGet({ action: 'inventory' });
+    inventory = data.inventory || {};
+  } catch (e) {
+    toast('在庫情報の取得に失敗しました');
+    inventory = {};
+  }
+  showLoading(false);
+  renderProducts();
+  showScreen('products');
+  sendLog('PRODUCT_SELECT', {});
+}
+
+function renderProducts() {
+  const grid = document.getElementById('product-grid');
+  grid.innerHTML = PRODUCTS.map(p => {
+    const inv = inventory[p.id];
+    const remaining = inv ? inv.remaining : 0;
+    const soldOut = remaining <= 0;
+    return `
+      <div class="product-card${soldOut ? ' sold-out' : ''}"
+           onclick="${soldOut ? '' : `selectProduct('${p.id}')`}">
+        ${soldOut ? '<span class="sold-out-label">SOLD OUT</span>' : ''}
+        <div class="product-emoji">${p.emoji}</div>
+        <div class="product-name">${p.name}</div>
+        <div class="product-price">¥${p.price.toLocaleString()}</div>
+        <div class="product-stock">${soldOut ? 'この商品は現在ご注文できません' : `残り ${remaining}個`}</div>
+      </div>`;
+  }).join('');
+}
+
+// ── Product → Quantity ────────────────────────────────────
+function selectProduct(id) {
+  selectedProduct = PRODUCTS.find(p => p.id === id);
+  selectedQty = 1;
+  sendLog('QUANTITY_SELECT', { productId: id });
+  renderQty();
+  showScreen('quantity');
+}
+
+function renderQty() {
+  const p = selectedProduct;
+  document.getElementById('qty-emoji').textContent = p.emoji;
+  document.getElementById('qty-name').textContent = p.name;
+  document.getElementById('qty-price').textContent = '¥' + p.price.toLocaleString() + ' / 個';
+  updateQtyDisplay();
+}
+
+function changeQty(delta) {
+  const inv = inventory[selectedProduct.id];
+  const remaining = inv ? inv.remaining : 0;
+  selectedQty = Math.min(Math.max(1, selectedQty + delta), remaining);
+  updateQtyDisplay();
+}
+
+function updateQtyDisplay() {
+  document.getElementById('qty-value').textContent = selectedQty;
+  document.getElementById('qty-total').textContent =
+    `小計: ¥${(selectedProduct.price * selectedQty).toLocaleString()}`;
+}
+
+// ── Add to cart ───────────────────────────────────────────
+function addToCart() {
+  const existing = cart.find(i => i.product.id === selectedProduct.id);
+  if (existing) {
+    existing.quantity = selectedQty;
+  } else {
+    cart.push({ product: selectedProduct, quantity: selectedQty });
+  }
+  sendLog('ADD_TO_CART', { productId: selectedProduct.id, quantity: selectedQty });
+  toast(selectedProduct.name + ' をカートに追加しました');
+  showScreen('products');
+}
+
+// ── Cart ──────────────────────────────────────────────────
+function goToCart() {
+  renderCart();
+  showScreen('cart');
+  sendLog('CART_VIEW', { cart: cartSummary() });
+}
+
+function renderCart() {
+  const container = document.getElementById('cart-items');
+  if (cart.length === 0) {
+    container.innerHTML = '<p style="text-align:center;color:var(--muted)">カートは空です</p>';
+    document.getElementById('cart-total-price').textContent = '¥0';
+    return;
+  }
+  container.innerHTML = cart.map((i, idx) => {
+    const inv = inventory[i.product.id];
+    const remaining = inv ? inv.remaining : 0;
+    return `
+    <div class="cart-item">
+      <div class="cart-emoji">${i.product.emoji}</div>
+      <div class="cart-info">
+        <div class="cart-name">${i.product.name}</div>
+        <div class="cart-controls">
+          <button class="cart-qty-btn" onclick="changeCartQty(${idx}, -1)">−</button>
+          <span class="cart-qty-val">${i.quantity}</span>
+          <button class="cart-qty-btn" onclick="changeCartQty(${idx}, 1)"
+            ${i.quantity >= remaining ? 'disabled style="opacity:0.3;cursor:not-allowed"' : ''}>＋</button>
+        </div>
+      </div>
+      <div class="cart-price">¥${(i.product.price * i.quantity).toLocaleString()}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('cart-total-price').textContent = '¥' + cartTotal().toLocaleString();
+}
+
+function changeCartQty(idx, delta) {
+  const item = cart[idx];
+  const inv = inventory[item.product.id];
+  const remaining = inv ? inv.remaining : 0;
+  const newQty = item.quantity + delta;
+  if (newQty < 1) {
+    cart.splice(idx, 1);
+    sendLog('CART_QUANTITY_UPDATE', { productId: item.product.id, quantity: 0, action: 'REMOVE' });
+    toast(item.product.name + ' をカートから削除しました');
+  } else if (newQty > remaining) {
+    toast('在庫数以上は追加できません（残り' + remaining + '個）');
+    return;
+  } else {
+    item.quantity = newQty;
+    sendLog('CART_QUANTITY_UPDATE', { productId: item.product.id, quantity: newQty, delta });
+  }
+  renderCart();
+  updateCartBadge();
+}
+
+function cartTotal() {
+  return cart.reduce((s, i) => s + i.product.price * i.quantity, 0);
+}
+
+function cartSummary() {
+  return cart.map(i => ({ productId: i.product.id, quantity: i.quantity }));
+}
+
+// ── Checkout / Payment ────────────────────────────────────
+function goToCheckout() {
+  if (cart.length === 0) { toast('カートが空です'); return; }
+  sendLog('CHECKOUT_START', { cart: cartSummary() });
+  document.getElementById('payment-total').textContent = '¥' + cartTotal().toLocaleString();
+  showScreen('payment');
+}
+
+function formatCardNumber(input) {
+  let v = input.value.replace(/\D/g, '').substring(0, 16);
+  input.value = v.match(/.{1,4}/g)?.join(' ') || v;
+}
+
+function formatExpiry(input) {
+  let v = input.value.replace(/\D/g, '').substring(0, 4);
+  if (v.length >= 3) v = v.substring(0, 2) + '/' + v.substring(2);
+  input.value = v;
+}
+
+async function completePurchase() {
+  const num = document.getElementById('card-number').value.replace(/\s/g, '');
+  if (num.length < 8) { toast('カード番号を入力してください'); return; }
+
+  sendLog('PAYMENT_INPUT', { maskedCard: '**** **** **** ' + num.slice(-4) });
+
+  showLoading(true);
+  try {
+    const res = await apiPost({ action: 'purchase' }, {
+      userId,
+      sessionId,
+      cart: cartSummary(),
+    });
+    if (!res.ok) {
+      toast('エラー: ' + (res.error || '購入に失敗しました'));
+      showLoading(false);
+      return;
+    }
+  } catch (e) {
+    toast('通信エラーが発生しました');
+    showLoading(false);
+    return;
+  }
+  showLoading(false);
+
+  purchased = true;
+  renderComplete();
+  showScreen('complete');
+}
+
+function renderComplete() {
+  const el = document.getElementById('complete-order');
+  const items = cart.map(i =>
+    `<div style="display:flex;justify-content:space-between">
+      <span>${i.product.emoji} ${i.product.name} × ${i.quantity}</span>
+      <span>¥${(i.product.price * i.quantity).toLocaleString()}</span>
+    </div>`).join('');
+  el.innerHTML = items + `
+    <hr style="border:none;border-top:1px solid var(--border)">
+    <div style="display:flex;justify-content:space-between;font-weight:800">
+      <span>合計</span><span>¥${cartTotal().toLocaleString()}</span>
+    </div>`;
+}
+
+// ── Reset ─────────────────────────────────────────────────
+function resetSession() {
+  cart = [];
+  selectedProduct = null;
+  selectedQty = 1;
+  document.getElementById('card-number').value = '';
+  document.getElementById('card-expiry').value = '';
+  document.getElementById('card-cvv').value = '';
+  document.getElementById('card-name').value = '';
+  startShopping();
+}
+
+// ── UI helpers ────────────────────────────────────────────
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function showLoading(show) {
+  document.getElementById('loading').classList.toggle('show', show);
+}
+
+// ── 現在の画面を取得 ──────────────────────────────────────
+function currentScreen() {
+  const active = document.querySelector('.screen.active');
+  return active ? active.id.replace('screen-', '').toUpperCase() : 'UNKNOWN';
+}
+
+// ── 離脱ログ（sendBeacon で確実に送信）────────────────────
+let purchased = false;
+
+window.addEventListener('beforeunload', () => {
+  if (purchased) return; // 購入完了後の離脱はログ不要
+  const screen = currentScreen();
+  const payload = JSON.stringify({
+    userId,
+    sessionId,
+    action: 'PAGE_EXIT',
+    detail: {
+      exitScreen: screen,
+      cartItems: cartSummary(),
+      cartTotal: cartTotal(),
+    },
+  });
+  navigator.sendBeacon(GAS_URL + '?action=log', new Blob([payload], { type: 'application/json' }));
+});
+</script>
+</body>
+</html>
